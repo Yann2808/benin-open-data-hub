@@ -47,8 +47,21 @@ jobs:
         run: |
           mkdir -p exports
           python - <<'EOF'
+          import os, sys
           import duckdb
           con = duckdb.connect("warehouse/benin.duckdb", read_only=True)
+          # Garde-fou : le 2026-11-23, l'API World Bank en panne (502) a produit des marts
+          # vides, publiés tels quels, et l'app en ligne a planté. On refuse de remplacer
+          # un export par une version vide ou fortement réduite : l'ancien reste en ligne.
+          for t in ["dim_country", "fct_indicator_values", "mart_latest_values"]:
+              new = con.execute(f"select count(*) from marts.{t}").fetchone()[0]
+              path = f"exports/{t}.parquet"
+              old = con.execute(f"select count(*) from '{path}'").fetchone()[0] if os.path.exists(path) else 0
+              print(f"{t} : {new} lignes (export actuel : {old})")
+              if new == 0 or new < 0.8 * old:
+                  print(f"::error::{t} : {new} lignes contre {old} dans l'export actuel. "
+                        "Collecte World Bank probablement en échec : exports non publiés.")
+                  sys.exit(1)
           for t in ["dim_country", "dim_indicator", "fct_indicator_values",
                     "mart_latest_values", "mart_benin_scorecard", "mart_data_catalog",
                     "mart_odfa_datasets", "mart_source_availability", "mart_odin_scores",
