@@ -452,6 +452,10 @@ if is_odfa.any():
                                      for t, s in zip(catalog.loc[is_odfa, "title"], catalog.loc[is_odfa, "source"])]
     catalog.loc[is_odfa, "title"] = catalog.loc[is_odfa, "title"].map(odfa_catalog.humanize_title)
 
+if not countries.is_focus.any():
+    # Exports vides (collecte en échec) : message clair plutôt qu'une trace Python
+    st.error("Les données sont momentanément indisponibles. Revenez dans quelques heures.")
+    st.stop()
 focus_name = countries.loc[countries.is_focus, "country_name_fr"].iloc[0]
 peer_names = countries.loc[~countries.is_focus, "country_name_fr"].sort_values().tolist()
 peer_isos = sorted(countries.loc[~countries.is_focus, "country_iso3"])
