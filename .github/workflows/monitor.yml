@@ -1,0 +1,79 @@
+name: monitor
+
+# Surveillance de l'app en ligne, toutes les 6 h : un navigateur ouvre la page comme un
+# visiteur (scripts/monitor_app.py) et on vérifie que la collecte hebdomadaire a bien tourné.
+# En cas de problème, une issue « [monitoring] … » est ouverte (une seule à la fois) ;
+# elle est fermée automatiquement au premier contrôle de nouveau OK.
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read   # gh run list (fraîcheur de la collecte)
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE_TITLE: "[monitoring] App en ligne KO"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Playwright seulement ici : ce n'est pas une dépendance de l'app
+      - run: pip install "playwright>=1.48,<2" && python -m playwright install --with-deps chromium
+      - name: Contrôle de l'app comme un visiteur
+        id: app
+        continue-on-error: true
+        run: python scripts/monitor_app.py --report report.md --screenshot capture.png
+      - name: Fraîcheur des données (dernière collecte réussie de moins de 8 jours)
+        id: fresh
+        continue-on-error: true
+        run: |
+          last=$(gh run list --workflow refresh.yml --branch main --status success \
+                 --limit 20 --json event,createdAt \
+                 --jq '[.[] | select(.event == "schedule" or .event == "workflow_dispatch")][0].createdAt')
+          age=$(( ( $(date -u +%s) - $(date -u -d "${last:-1970-01-01T00:00:00Z}" +%s) ) / 86400 ))
+          echo "Dernière collecte réussie : ${last:-aucune} (il y a $age jours)"
+          if [ "$age" -ge 8 ]; then
+            echo "KO — dernière collecte réussie il y a $age jours (${last:-aucune}) : voir le workflow refresh." >> report.md
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capture-app
+          path: capture.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Ouvrir ou fermer l'issue de monitoring
+        if: always()
+        run: |
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          open=$(gh issue list --state open --limit 50 --json number,title \
+                 --jq "[.[] | select(.title == \"$ISSUE_TITLE\")][0].number // empty")
+          if [ "${{ steps.app.outcome }}" = "success" ] && [ "${{ steps.fresh.outcome }}" = "success" ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --comment "✅ De nouveau OK ($run_url)."
+            fi
+          else
+            body="$(cat report.md 2>/dev/null)
+
+          Contrôle : $run_url (capture d'écran dans les artefacts du run).
+          Pistes : logs de la dernière collecte (workflow refresh), exports sur main, logs de l'app sur share.streamlit.io."
+            # Une seule issue tant que le problème dure : pas de mail toutes les 6 h
+            if [ -z "$open" ]; then
+              gh issue create --title "$ISSUE_TITLE" --body "$body"
+            fi
+            exit 1
+          fi
