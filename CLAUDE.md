@@ -62,6 +62,9 @@ Objectif : projet vitrine « data product », contribution à l'écosystème dat
   `theme_filter` (pastilles par thème) au-dessus des cartes `indicator_cards`. Vérifier en 390 px de large avant de merger.
 - `.github/workflows/refresh.yml` : tests à chaque push et PR ; collecte réelle chaque lundi 05:17 UTC
   (ou `workflow_dispatch`), dbt build, export Parquet commité sur `main` par `github-actions[bot]`.
+  Garde-fou avant l'export : le job échoue (rien n'est publié) si `dim_country`, `fct_indicator_values` ou
+  `mart_latest_values` est vide ou perd plus de 20 % de ses lignes par rapport à l'export en place.
+  Les tests dbt passent sur des tables vides : ils ne protègent pas de ce cas.
 - `.devcontainer/` : config Codespaces générée par Streamlit Cloud (lance l'app sur le port 8501).
 - Skill Claude Code `developing-with-streamlit` : lien symbolique local (ignoré par Git), recréé par `streamlit skills`.
 - Ajouter un indicateur ou un pays : uniquement `config/sources.yml`. Champ `section` : « tableau de bord » (défaut)
@@ -81,17 +84,19 @@ La doc dbt n'est pas encore en ligne (voir Prochaines étapes).
   Déjà géré par un marqueur dans `requirements.txt` ; installer avec `pip install --prefer-binary`.
 - Le Python système (`python3` de macOS) est trop ancien : ne pas l'utiliser.
 
-## État au 2026-11-04
+## État au 2026-12-01
 - ✅ Dashboard public : https://bj-odh.streamlit.app/ (Streamlit Community Cloud, branche `main`,
   fichier `app/streamlit_app.py`, visibilité publique). Redéploiement automatique à chaque commit sur `main`.
 - ✅ Dépôt public https://github.com/Yann2808/benin-open-data-hub. PR mergées : #1 (ODFA, dashboard),
   #5 (Investir ; la #4 visait la mauvaise branche), #7 (mission de nuit du 2026-10-21 : baromètre d'accès,
   définitions, âge ODFA, audit, ODIN, GBIF, HDX, exports CSV), #8 à #10 (navigation par pages, parcours,
-  graphiques Altair : mobile et accessibilité), #11 (`make docs` sur le port 8081), #12 (cache invalidé à chaque refresh).
-- ⏳ PR #13 : gouvernance WGI sur la page Investir. Après le merge : `gh workflow run refresh.yml`, sinon la
-  section reste masquée en ligne jusqu'au lundi suivant.
-- ✅ Collecte hebdomadaire OK (2026-10-26, 2026-11-02) : 25 indicateurs WDI, 4 364 valeurs dans les exports.
-  Avec les 6 WGI (collecte locale du 2026-11-04) : 31 indicateurs, 5 414 valeurs.
+  graphiques Altair : mobile et accessibilité), #11 (`make docs` sur le port 8081), #12 (cache invalidé à chaque refresh),
+  #13 (gouvernance WGI sur la page Investir, 2026-11-14), #14 (exports vides, voir l'incident ci-dessous).
+- ✅ Collecte hebdomadaire OK (dernière : 2026-11-30) : 31 indicateurs (25 WDI + 6 WGI), 5 414 valeurs.
+- ⚠️ Incident du 2026-11-23 au 2026-11-30 : API World Bank en panne (timeouts puis 502) pendant la collecte ;
+  les marts vides ont été publiés et l'app en ligne plantait (`IndexError` sur le pays focus). Découvert
+  une semaine plus tard, en ouvrant l'app à la main. Corrigé par la PR #14 : exports du 16/11 restaurés,
+  garde-fou dans `refresh.yml`, message « données momentanément indisponibles » dans l'app.
 - ✅ Catalogue ODFA : 1 107 jeux inventoriés ; ❌ valeurs non collectées (403 Cloudflare, voir plus haut).
 - ❌ INStaD (nada.instad.bj) : 404 à chaque test du baromètre depuis le 2026-10-12 (dernier : 2026-11-02).
 - ❌ data.gouv.bj : le domaine ne résout plus en DNS depuis le 2026-10-20 (dernier test : 2026-11-04).
