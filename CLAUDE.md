@@ -65,6 +65,11 @@ Objectif : projet vitrine « data product », contribution à l'écosystème dat
   Garde-fou avant l'export : le job échoue (rien n'est publié) si `dim_country`, `fct_indicator_values` ou
   `mart_latest_values` est vide ou perd plus de 20 % de ses lignes par rapport à l'export en place.
   Les tests dbt passent sur des tables vides : ils ne protègent pas de ce cas.
+- `.github/workflows/monitor.yml` : toutes les 6 h, `scripts/monitor_app.py` ouvre l'app en ligne avec Playwright
+  (dépendance de la CI seulement) : erreur Python, « données indisponibles », accueil absent ou app en veille
+  (réveillée au passage), plus dernière collecte réussie de plus de 8 jours → issue « [monitoring] App en ligne KO »,
+  fermée seule au retour à la normale. `refresh.yml` ouvre de même « [monitoring] Collecte hebdomadaire en échec ».
+  Le serveur répond « ok » même quand l'app plante : seul un vrai navigateur voit la panne.
 - `.devcontainer/` : config Codespaces générée par Streamlit Cloud (lance l'app sur le port 8501).
 - Skill Claude Code `developing-with-streamlit` : lien symbolique local (ignoré par Git), recréé par `streamlit skills`.
 - Ajouter un indicateur ou un pays : uniquement `config/sources.yml`. Champ `section` : « tableau de bord » (défaut)
