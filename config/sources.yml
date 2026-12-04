@@ -340,4 +340,9 @@ catalog_sources:
     topic: Géographie
     url: https://ign.bj/webmap/
     access: catalogue seulement (licence non précisée)
+  - title: Enquête sur l'e-gouvernement — indice EGDI (services en ligne, télécoms, capital humain)
+    producer: Nations Unies (DESA)
+    topic: Numérique
+    url: https://publicadministration.un.org/egovkb/en-us/Data/Country-Information/id/19-Benin
+    access: catalogue seulement (redistribution soumise à accord écrit de l'ONU)
 
