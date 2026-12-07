@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write   # issue « [monitoring] Collecte hebdomadaire en échec »
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -77,3 +78,21 @@ jobs:
           git add exports
           git diff --cached --quiet || git commit -m "data: rafraîchissement hebdomadaire $(date -u +%F)"
           git push
+      - name: Alerte (issue ouverte en cas d'échec, fermée au retour à la normale)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_TITLE: "[monitoring] Collecte hebdomadaire en échec"
+        run: |
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          open=$(gh issue list --state open --limit 50 --json number,title \
+                 --jq "[.[] | select(.title == \"$ISSUE_TITLE\")][0].number // empty")
+          if [ "${{ job.status }}" = "success" ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "✅ Collecte de nouveau OK ($run_url)."
+          elif [ -z "$open" ]; then
+            gh issue create --title "$ISSUE_TITLE" --body "La collecte du $(date -u +%F) a échoué : $run_url
+
+          Rien n'a été publié : l'app en ligne garde les exports précédents.
+          Cause la plus probable : API World Bank en panne (garde-fou « lignes vides » de l'étape d'export).
+          Relancer quand l'API répond : \`gh workflow run refresh.yml\`."
+          fi
