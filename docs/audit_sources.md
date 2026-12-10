@@ -19,6 +19,7 @@ unique par adresse et l'en-tête `User-Agent: benin-open-data-hub/0.1`.
 | Données budgétaires (DGB) | API interne du site, non documentée | non précisée | autorisé (`Disallow:` vide) | 2025-09-11 | **à cataloguer seulement** |
 | ARCEP Bénin — Internet | non (PDF) | reproduction interdite sans accord écrit | autorisé (`Crawl-delay: 10`) | T1 2026 (publié en mai 2026) | **à cataloguer seulement** ; prototype local, expérimental |
 | IGN Bénin — base de données spatiales | non (ni WMS ni WFS) | non précisée | autorisé (`/wp-admin/` exclu) | 2024 | **à cataloguer seulement** |
+| ONU (DESA) — e-gouvernement (EGDI), *ajouté le 2026-12-04* | non (export Excel/CSV derrière un bouton) | conditions d'utilisation ONU : usage personnel et non commercial, ni redistribution ni compilation sans accord écrit | `/robots.txt` en erreur 500 → collecte à considérer comme interdite | 2024 dans le Data Center ; édition 2026 publiée, pas encore chargée | **à cataloguer seulement** ; accord écrit à demander |
 
 ## Détail par source
 
@@ -108,6 +109,36 @@ unique par adresse et l'en-tête `User-Agent: benin-open-data-hub/0.1`.
 - **Licence** : non précisée.
 - **Verdict** : **à cataloguer seulement**, aucune collecte de couches. Question à poser à l'IGN :
   licence des limites administratives et existence d'un service WFS.
+
+### ONU (DESA) — enquête sur l'e-gouvernement (EGDI) — *ajouté le 2026-12-04*
+- **Contexte** : article du ministère du Numérique (https://innovation.gouv.bj/actualites/265, 2026-12-03) :
+  EGDI du Bénin à 0,5594 en 2026 (0,4578 en 2024), groupe « élevé », 142e sur 194. Indice biennal composé de
+  trois sous-indices à parts égales : services en ligne (OSI), télécommunications (TII), capital humain (HCI),
+  plus un indice de participation en ligne (EPI). Couvre nos 7 pays depuis 2003.
+- **URL** : https://publicadministration.un.org/egovkb/en-us/Data-Center (fiche pays :
+  `/Data/Country-Information/id/19-Benin`).
+- **robots.txt** : `https://publicadministration.un.org/robots.txt` renvoie une **erreur 500** (page d'erreur
+  ASP.NET). Selon la RFC 9309, une erreur serveur sur le `robots.txt` impose au robot de considérer tout le site
+  comme interdit. Le nouveau domaine `publicadministration.desa.un.org` renvoie 403 (CloudFront).
+- **API** : aucune. Le téléchargement « Download 2024 Data in Excel/CSV format » est un formulaire ASP.NET
+  (`__doPostBack(...btnDownloadData...)`), sans adresse de fichier stable. Non testé (aucun formulaire envoyé).
+- **Fraîcheur** : le Data Center propose les éditions 2003 à **2024** ; l'édition 2026, déjà publiée,
+  n'y est pas encore. La FAQ du site n'est plus à jour (elle annonce encore l'édition 2024 « pour mi-2024 »).
+- **Conditions** :
+  - FAQ du site : les données « may be used if properly referenced to the official source (example,
+    UN E-Government Survey © 2022 by United Nations) and the United Nations Terms of Use and Copyright are followed ».
+  - Conditions d'utilisation de l'ONU (https://www.un.org/en/about-us/terms-of-use) : permission de télécharger
+    et copier « for the User's personal, non-commercial use, without any right to resell or redistribute them
+    or to compile or create derivative works therefrom ».
+  - Page Copyright de l'ONU : « All rights reserved » ; toute autre utilisation demande une « permission in
+    writing from the publisher » (United Nations Publications : Rights and Permissions).
+  - Aucune licence ouverte (pas de CC BY, contrairement à la Banque mondiale).
+- **Verdict** : **à cataloguer seulement**. Deux blocages : le `robots.txt` en erreur (collecte automatique
+  exclue) et des conditions qui interdisent la redistribution et la compilation, ce que fait le hub (exports
+  Parquet publics, dépôt public, app en ligne). Un dépôt manuel façon `manual.py` ne lève pas le second blocage.
+  Voie légitime : demander une autorisation écrite à United Nations Publications (Rights and Permissions) pour
+  afficher les scores EGDI des 7 pays, en précisant le caractère non commercial et la citation de la source.
+  En attendant, référencer la source dans `catalog_sources` (lien et description, sans valeurs).
 
 ## Sources déjà présentes (rappel)
 
